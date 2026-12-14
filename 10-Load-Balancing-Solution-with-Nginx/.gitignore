@@ -1,0 +1,11 @@
+# Secrets and local environment files
+.env
+.env.*
+*.pem
+*.key
+secrets/
+
+# Temporary and backup files
+*.log
+*.bak
+*~
