@@ -21,8 +21,9 @@ The Ansible code lives in [ansible-config-mgt](https://github.com/aqassem107/ans
 ## Progress
 
 - [x] Jenkins and Ansible server
-- [ ] Jenkins initial setup
-- [ ] Ansible inventory, Vault and Jenkins credentials
+- [x] Jenkins initial setup
+- [x] Ansible inventory, Vault and Jenkins credentials
+- [x] MySQL database server with Ansible
 - [ ] CI pipeline for the PHP application
 - [ ] SonarQube quality analysis
 - [ ] Artifactory and deployment
@@ -80,9 +81,60 @@ ansible --version
 
 ![Ansible version](screenshots/02-ansible-version.png)
 
+## Step 2: Secrets and Jenkins Credentials
+
+Database passwords are stored in `env-vars/dev.vault`, encrypted with Ansible Vault and excluded from Git by `.gitignore`. Because the file is not in the repository, Jenkins keeps its own copy as a credential.
+
+```bash
+EDITOR=nano ansible-vault create env-vars/dev.vault
+git check-ignore -v env-vars/dev.vault
+```
+
+| Credential ID | Type |
+|---|---|
+| ansible-vault-password | Secret text |
+| ansible-dev-vault-file | Secret file |
+| project07-ssh-key | SSH username with private key |
+
+![Jenkins credentials](screenshots/03-jenkins-credentials.png)
+
+## Step 3: MySQL Server with Ansible
+
+A `t3.micro` Ubuntu 24.04 server is configured with the `geerlingguy.mysql` community role. Its SSH port accepts connections from the Jenkins security group only.
+
+`inventory/dev.yml`:
+
+```ini
+[db]
+<db-private-ip> ansible_user=ubuntu
+```
+
+`static-assignments/db.yml`, imported by `playbooks/site.yml`:
+
+```yaml
+---
+- name: Configure database server
+  hosts: db
+  become: true
+  roles:
+    - mysql
+```
+
+Run from the Jenkins server, connected with SSH agent forwarding so the private key is not copied to it:
+
+```bash
+ansible -i inventory/dev.yml db -m ping
+ansible-playbook -i inventory/dev.yml playbooks/site.yml --ask-vault-pass
+```
+
+A repeated run finished with `failed=0` and `changed=1`.
+
 ## Challenges and Fixes
 
-_To be filled in as they happen._
+| Problem | Cause | Fix |
+|---|---|---|
+| `No route to host` on several servers | The inventory still listed deleted servers | Kept only the existing server in `inventory/dev.yml` |
+| A database password was printed in the playbook output | The role does not hide passwords by default | Set `mysql_hide_passwords: true` and changed the password |
 
 ## What I Learned
 
