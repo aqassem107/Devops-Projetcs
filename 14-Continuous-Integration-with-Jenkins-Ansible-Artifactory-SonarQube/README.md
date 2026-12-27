@@ -120,7 +120,7 @@ A `t3.micro` Ubuntu 24.04 server is configured with the `geerlingguy.mysql` comm
     - mysql
 ```
 
-Run from the Jenkins server, connected with SSH agent forwarding so the private key is not copied to it:
+Run from the Jenkins server:
 
 ```bash
 ansible -i inventory/dev.yml db -m ping
@@ -128,6 +128,12 @@ ansible-playbook -i inventory/dev.yml playbooks/site.yml --ask-vault-pass
 ```
 
 A repeated run finished with `failed=0` and `changed=1`.
+
+![EC2 instances](screenshots/04-ec2-instances.png)
+
+![Ansible ping](screenshots/05-ansible-ping.png)
+
+![MySQL database and user](screenshots/06-mysql-database-user.png)
 
 ## Challenges and Fixes
 
