@@ -24,7 +24,7 @@ The Ansible code lives in [ansible-config-mgt](https://github.com/aqassem107/ans
 - [x] Jenkins initial setup
 - [x] Ansible inventory, Vault and Jenkins credentials
 - [x] MySQL database server with Ansible
-- [ ] CI pipeline for the PHP application
+- [x] CI pipeline for the PHP application
 - [ ] SonarQube quality analysis
 - [ ] Artifactory and deployment
 
@@ -135,12 +135,34 @@ A repeated run finished with `failed=0` and `changed=1`.
 
 ![MySQL database and user](screenshots/06-mysql-database-user.png)
 
+## Step 4: CI Pipeline for the PHP Application
+
+The application is [php-todo](https://github.com/aqassem107/php-todo), built by a Jenkins Multibranch Pipeline from the `Jenkinsfile` in the repository. It is a Laravel 5.2 project, so the Jenkins server runs PHP 7.4 and Composer. PHP 7.4 is end of life and is used here for practice only.
+
+The `homestead` database and user are created by the `mysql` role, and the database security group allows port 3306 from the Jenkins security group. The database password is read from the `todo-db-password` Jenkins credential and is not stored in the repository.
+
+| Stage | What it does |
+|---|---|
+| Initial Cleanup | Empties the workspace |
+| Checkout SCM | Gets the source code |
+| Prepare Dependencies | Creates `.env`, installs packages, migrates and seeds the database |
+| Execute Unit Tests | Runs PHPUnit (3 tests, 14 assertions) |
+| Code Analysis | Measures size and complexity with phploc |
+| Plot Code Report | Charts lines of code per build with the Plot plugin |
+
+![Pipeline stages](screenshots/07-pipeline-stages.png)
+
+![Code report plot](screenshots/08-pipeline-plots.png)
+
 ## Challenges and Fixes
 
 | Problem | Cause | Fix |
 |---|---|---|
 | `No route to host` on several servers | The inventory still listed deleted servers | Kept only the existing server in `inventory/dev.yml` |
 | A database password was printed in the playbook output | The role does not hide passwords by default | Set `mysql_hide_passwords: true` and changed the password |
+| Creating the `homestead` user failed | Mistake in the `priv` value | Set it to `homestead.*:ALL` |
+| `Unknown stage section` in the pipeline | A stage was nested inside another stage | Fixed the closing braces |
+| `phploc: Permission denied` | The file had no execute permission | `chmod +x` |
 
 ## What I Learned
 
