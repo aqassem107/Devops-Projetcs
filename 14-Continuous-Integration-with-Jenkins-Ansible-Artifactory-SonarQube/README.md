@@ -25,7 +25,7 @@ The Ansible code lives in [ansible-config-mgt](https://github.com/aqassem107/ans
 - [x] Ansible inventory, Vault and Jenkins credentials
 - [x] MySQL database server with Ansible
 - [x] CI pipeline for the PHP application
-- [ ] SonarQube quality analysis
+- [x] SonarQube quality analysis
 - [ ] Artifactory and deployment
 
 ## Step 1: Jenkins and Ansible Server
@@ -150,9 +150,26 @@ The `homestead` database and user are created by the `mysql` role, and the datab
 | Code Analysis | Measures size and complexity with phploc |
 | Plot Code Report | Charts lines of code per build with the Plot plugin |
 
-![Pipeline stages](screenshots/07-pipeline-stages.png)
+![Pipeline build](screenshots/07-pipeline-dependencies.png)
 
 ![Code report plot](screenshots/08-pipeline-plots.png)
+
+## Step 5: SonarQube Quality Analysis
+
+SonarQube Community Build 26.11 runs on a `c7i-flex.large` Ubuntu 24.04 server, installed from the ZIP file with Java 21 and PostgreSQL, as a systemd service under its own `sonarqube` user. Port 9000 is open to my IP and the Jenkins security group.
+
+Jenkins connects to it with the SonarQube Scanner plugin and the `sonar-token` credential. A webhook sends the result back to Jenkins.
+
+| Stage | What it does |
+|---|---|
+| SonarQube Analysis | Scans the `app` directory with sonar-scanner |
+| Quality Gate | Waits for the result and stops the pipeline if the gate fails |
+
+The first analysis passed the quality gate.
+
+![SonarQube dashboard](screenshots/09-sonarqube-dashboard.png)
+
+![SonarQube analysis](screenshots/10-sonarqube-analysis.png)
 
 ## Challenges and Fixes
 
@@ -163,6 +180,7 @@ The `homestead` database and user are created by the `mysql` role, and the datab
 | Creating the `homestead` user failed | Mistake in the `priv` value | Set it to `homestead.*:ALL` |
 | `Unknown stage section` in the pipeline | A stage was nested inside another stage | Fixed the closing braces |
 | `phploc: Permission denied` | The file had no execute permission | `chmod +x` |
+| Webhook rejected with `Invalid URL` | SonarQube blocks private addresses by default | Disabled local webhooks validation (lab only) |
 
 ## What I Learned
 
